@@ -1,0 +1,10 @@
+{
+"SpaProxyServer": {
+"ServerUrl": "https://localhost:57502",
+"RedirectUrl": "",
+"LaunchCommand": "npm start",
+"WorkingDirectory": "C:\\Users\\city_lap\\Desktop\\Brud_Application\\Brud_Application.Server\\..\\brud-application.client",
+"MaxTimeoutInSeconds": "120",
+"KeepRunning": "false"
+}
+}

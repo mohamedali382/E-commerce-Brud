@@ -1,0 +1,12 @@
+{
+  "Version": 1,
+  "Hash": "06TYGqiTy0jmTS9TQZuVMWP3xpVqDtY+mLhH4VYqP5Y=",
+  "Source": "Brud_Application.Server",
+  "BasePath": "_content/Brud_Application.Server",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": [],
+  "Endpoints": []
+}

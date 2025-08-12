@@ -1,0 +1,6 @@
+@Brud_Application.Server_HostAddress = http://localhost:5216
+
+GET {{Brud_Application.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
