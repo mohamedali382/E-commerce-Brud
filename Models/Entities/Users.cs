@@ -13,6 +13,7 @@ namespace Brud_Application.Server.Models.Entities
         public string Email { get; set; } = string.Empty;
         public string Phone_number { get; set; } = string.Empty;
         public string Address { get; set; } = string.Empty;
-        public string Role { get; set; } = "Registered"; // Default to Registered
+        public string Role { get; set; } = "Registered";
+        public List<Orders> Orders { get; set; } = new List<Orders>();
     }
 }

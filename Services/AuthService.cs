@@ -1,7 +1,6 @@
 ﻿using Brud_Application.Server.Data;
 using Brud_Application.Server.Models.DTOs;
 using Brud_Application.Server.Models.Entities;
-using Brud_Application.Server.Repositories.Interfaces;
 using Brud_Application.Server.Services.Interfaces;
 using Brud_Application.Server.Utilities;
 using Microsoft.EntityFrameworkCore;
@@ -18,17 +17,13 @@ namespace Brud_Application.Server.Services
     public class AuthService : IAuthService
     {
         private readonly ApplicationDbContext _context;
-        private readonly IUserRepository _userRepository;
-        private readonly IAccountRepository _accountRepository;
         private readonly IConfiguration _configuration;
         private readonly IEmailService _emailService;
         private readonly ILogger<AuthService> _logger;
 
-        public AuthService(ApplicationDbContext context, IUserRepository userRepository, IAccountRepository accountRepository, IEmailService emailService, IConfiguration configuration, ILogger<AuthService> logger)
+        public AuthService(ApplicationDbContext context, IEmailService emailService, IConfiguration configuration, ILogger<AuthService> logger)
         {
             _context = context;
-            _userRepository = userRepository;
-            _accountRepository = accountRepository;
             _emailService = emailService;
             _configuration = configuration;
             _logger = logger;
@@ -36,7 +31,6 @@ namespace Brud_Application.Server.Services
 
         public async Task<AuthResponseDto> RegisterAsync(RegisterDto registerDto)
         {
-            // Validate input
             if (string.IsNullOrWhiteSpace(registerDto.Fname) ||
                 string.IsNullOrWhiteSpace(registerDto.Lname) ||
                 string.IsNullOrWhiteSpace(registerDto.Username) ||
@@ -46,20 +40,19 @@ namespace Brud_Application.Server.Services
                 throw new ArgumentException("First name, last name, username, email, and password are required.");
             }
 
-            // Check if email or username exists
-            var existingUser = await _userRepository.GetByEmailAsync(registerDto.Email);
+
+            var existingUser = await GetByEmailAsync(registerDto.Email);
             if (existingUser != null && existingUser.Role == "Registered")
             {
                 throw new ArgumentException("Email is already registered.");
             }
 
-            var existingAccount = await _accountRepository.GetByUsernameAsync(registerDto.Username);
+            var existingAccount = await GetByUsernameAsync(registerDto.Username);
             if (existingAccount != null )
             {
                 throw new ArgumentException("Username is already taken.");
             }
 
-            // Create user
             var user = new Users
             {
                 Fname = registerDto.Fname,
@@ -72,7 +65,7 @@ namespace Brud_Application.Server.Services
 
             var passwordHash = PasswordHasher.HashPassword(registerDto.Password);
 
-            await _userRepository.AddAsync(user);
+            await AddUserAsync(user);
 
             var account = new Accounts
             {
@@ -83,7 +76,7 @@ namespace Brud_Application.Server.Services
                 IsActivated = false
             };
 
-            await _accountRepository.AddAsync(account);
+            await AddAccountAsync(account);
             await _context.SaveChangesAsync();
 
             var baseUrl = _configuration["AppUrl"];
@@ -102,7 +95,7 @@ namespace Brud_Application.Server.Services
 
        public async Task<AuthResponseDto> LoginAsync(LoginDto loginDto)
         {
-            var account = await _accountRepository.GetByUsernameAsync(loginDto.Username);
+            var account = await GetByUsernameAsync(loginDto.Username);
             if (account == null || !BCrypt.Net.BCrypt.Verify(loginDto.Password, account.Password))
             {
                 throw new ArgumentException("Invalid Username or Password");
@@ -111,7 +104,7 @@ namespace Brud_Application.Server.Services
             {
                 throw new ArgumentException("Your Account is not active. check your email to activate your account");
             }
-            var token = GenerateJwtToken(account);
+            var token = await GenerateJwtToken(account);
             return new AuthResponseDto { Token = token };
         }
 
@@ -133,7 +126,7 @@ namespace Brud_Application.Server.Services
 
         public async Task<AuthResponseDto> RequestPasswordResetAsync(string email)
         {
-            var user = await _userRepository.GetByEmailAsync(email);
+            var user = await GetByEmailAsync(email);
             if(user == null)
             {
                 throw new ArithmeticException("Invalid email");
@@ -157,7 +150,7 @@ namespace Brud_Application.Server.Services
 
         public async Task<AuthResponseDto> ResetPasswordAsync(string email, string otp, string newPassword)
         {
-            var user = await _userRepository.GetByEmailAsync(email);
+            var user = await GetByEmailAsync(email);
             if (user == null) throw new ArgumentException("Email not found.");
 
             var account = await _context.Accounts.FirstOrDefaultAsync(a => a.User_id == user.ID);
@@ -174,14 +167,58 @@ namespace Brud_Application.Server.Services
 
             return new AuthResponseDto { Message = "Password reset successful." };
         }
-        private string GenerateJwtToken(Accounts account)
+
+        private async Task<Users> GetUserById(int Id)
         {
+            var user = await _context.Users.FindAsync(Id);
+            if(user == null)
+            {
+                throw new InvalidOperationException("User is not found");
+            }
+            return user;
+        }
+
+        private async Task<Users> GetByEmailAsync(string email)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (user == null)
+            {
+                throw new ArgumentException("user not found");
+            }
+            return user;
+        }
+
+        private async Task AddUserAsync(Users user)
+        {
+            await _context.Users.AddAsync(user);
+            await _context.SaveChangesAsync();
+        }
+
+
+        private async Task<Accounts> GetByUsernameAsync(string username)
+        {
+            var account = await _context.Accounts.FirstOrDefaultAsync(a => a.Username == username);
+            if(account == null)
+            {
+                throw new ArgumentException("account was not found");
+            }
+            return account;
+        }
+
+        private async Task AddAccountAsync(Accounts account)
+        {
+            await _context.Accounts.AddAsync(account);
+            await _context.SaveChangesAsync();
+        }
+        private async Task<string> GenerateJwtToken(Accounts account)
+        {
+            var user = await GetUserById(account.User_id);
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             var claims = new[]
             {
                 new Claim(ClaimTypes.Name, account.Username),
-                new Claim(ClaimTypes.Role, "Registered") // Adjust based on role
+                new Claim(ClaimTypes.Role, user.Role) // Adjust based on role
             };
             var token = new JwtSecurityToken(
                 issuer: _configuration["Jwt:Issuer"],

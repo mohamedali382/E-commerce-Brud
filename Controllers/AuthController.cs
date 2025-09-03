@@ -25,16 +25,8 @@ namespace Brud_Application.Server.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto loginDto)
         {
-            try
-            {
-                var response = await _authService.LoginAsync(loginDto);
-                return Ok(response);
-            }
-            catch(Exception ex)
-            {
-                Console.WriteLine($"Login error: {ex}");
-                return StatusCode(500, new { message = "An error occurred during login." });
-            }
+            var response = await _authService.LoginAsync(loginDto);
+            return Ok(response);
         }
         [HttpGet("activate")]
         public async Task<IActionResult> Activate([FromQuery] string token)

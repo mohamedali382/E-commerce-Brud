@@ -1,5 +1,4 @@
-﻿using System.Collections;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Brud_Application.Server.Models.Entities
@@ -9,9 +8,9 @@ namespace Brud_Application.Server.Models.Entities
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Pro_id { get; set; }
-        public string Pro_name { get; set; } = string.Empty;
-        public string description { get; set; } = string.Empty;
-        public bool deleted { get; set; } = false;
-        public ICollection<ProductSizes> sizes { get; set; }
+
+        public string Pro_name { get; set; }
+        public string description { get; set; }
+        public List<ProductSizes> Sizes { get; set; }
     }
 }
